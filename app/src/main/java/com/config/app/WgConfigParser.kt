@@ -45,7 +45,7 @@ object WgConfigParser {
                     val (key, value) = parseKeyValue(line) ?: continue
                     when (key.lowercase()) {
                         "address" -> if (inInterface) address = value
-                        "dns" -> if (inInterface) dns = value.substringBefore(",").trim()
+                        "dns" -> if (inInterface) dns = value.split(',').joinToString(", ") { it.trim() }
                         "mtu" -> if (inInterface) mtu = value
                         "privatekey" -> if (inInterface) privateKey = value
                         "publickey" -> if (inPeer) publicKey = value

@@ -107,12 +107,15 @@ class MainActivity : AppCompatActivity() {
         drawerLayout = findViewById(R.id.drawerLayout)
         navView = findViewById(R.id.navView)
         navView.itemIconTintList = null
+        navView.menu.findItem(R.id.navOwnServer).isVisible = false
+        navView.menu.findItem(R.id.navCloudUpdate).isVisible = false
 
         requestNotificationPermission()
         loadServers()
         setupRecyclerView()
         setupVpnCallbacks()
         updateUiState(VpnStatus.DISCONNECTED)
+        if (EmbeddedServers.load(this).isEmpty()) showEmbeddedUnlockDialog()
 
         ivMenu.setOnClickListener {
             drawerLayout.openDrawer(GravityCompat.START)
@@ -177,26 +180,37 @@ class MainActivity : AppCompatActivity() {
     private fun loadServers() {
         servers.clear()
         embeddedIds.clear()
+        val embedded = EmbeddedServers.load(this)
+        servers.addAll(embedded)
+        embeddedIds.addAll(embedded.map { it.id })
+        if (embedded.isEmpty()) servers.add(ServerInfo(id = "unlock_aeza", name = "Aeza"))
+    }
 
-        // Встроенные серверы (read-only) — Profile 1/2/3
-        EmbeddedServers.load(this).forEach { emb ->
-            servers.add(emb)
-            embeddedIds.add(emb.id)
+    private fun showEmbeddedUnlockDialog() {
+        val input = EditText(this).apply {
+            hint = "Код активации"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            setSingleLine(true)
         }
-
-        // Пользовательские слоты (до 5) — с миграцией: убираем из хранилища
-        // дубликаты встроенных конфигов (сохранённые тестовой сборкой)
-        val saved = serverStorage.loadServers().filter { userSrv ->
-            embeddedIds.none { embId ->
-                val emb = servers.firstOrNull { it.id == embId }
-                emb != null && emb.interfacePrivateKey == userSrv.interfacePrivateKey
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Активировать Aeza")
+            .setMessage("Введите личный код один раз, чтобы открыть встроенный профиль.")
+            .setView(input)
+            .setPositiveButton("Активировать", null)
+            .setNegativeButton("Позже", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                if (EmbeddedServers.unlock(this, input.text.toString())) {
+                    loadServers()
+                    serverAdapter.notifyDataSetChanged()
+                    dialog.dismiss()
+                } else {
+                    input.error = "Неверный код"
+                }
             }
-        }.toMutableList()
-        while (saved.size < 5) {
-            saved.add(ServerInfo(id = "user_${saved.size}", name = "Empty Slot"))
         }
-        servers.addAll(saved.take(5))
-        serverStorage.saveServers(saved.take(5))
+        dialog.show()
     }
 
     private fun saveUserServers() {
@@ -221,7 +235,7 @@ class MainActivity : AppCompatActivity() {
             },
             onAddClick = { _, position ->
                 if (servers.getOrNull(position)?.id in embeddedIds) return@ServerAdapter
-                showAddServerDialog(servers[position], position)
+                showEmbeddedUnlockDialog()
             },
             onLongPress = { server, position ->
                 if (server.id in embeddedIds) {
@@ -231,7 +245,7 @@ class MainActivity : AppCompatActivity() {
                 if (hasValidConfig(server)) {
                     showEditServerDialog(server, position)
                 } else {
-                    showAddServerDialog(server, position)
+                    showEmbeddedUnlockDialog()
                 }
             }
         )

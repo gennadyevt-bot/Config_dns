@@ -83,8 +83,8 @@ class ServerAdapter(
 
         fun bind(server: ServerInfo, isEmpty: Boolean, isSelected: Boolean, status: VpnStatus) {
             if (isEmpty) {
-                tvName.text = "Empty Slot"
-                tvStatus.text = "Tap + to add config"
+                tvName.text = if (server.id == "unlock_aeza") server.name else "Empty Slot"
+                tvStatus.text = if (server.id == "unlock_aeza") "Активировать профиль" else "Tap + to add config"
                 tvStatus.setTextColor(ContextCompat.getColor(itemView.context, android.R.color.darker_gray))
                 viewIndicator.setBackgroundColor(ContextCompat.getColor(itemView.context, android.R.color.darker_gray))
                 ivAdd.isVisible = true

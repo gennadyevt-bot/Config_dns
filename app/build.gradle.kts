@@ -10,8 +10,8 @@ android {
         applicationId = "com.config.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 33
-        versionName = "5.1.3"
+        versionCode = 34
+        versionName = "5.1.4"
     }
 
     signingConfigs {
