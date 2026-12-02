@@ -1,7 +1,7 @@
 name: Config VPN Android
 on:
   push:
-    branches: [main, 'release/5.1.4-aeza']
+    branches: [main, 'release/5.1.5-aeza']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -37,7 +37,7 @@ jobs:
             app/build/outputs/apk/debug/*.apk
             app/build/reports/
   release:
-    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release/5.1.4-aeza')
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release/5.1.5-aeza')
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 30
